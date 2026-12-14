@@ -1,7 +1,7 @@
-# Runs the staging app. Pick the version with IMAGE_TAG (make deploy TAG=v1.1).
+# Runs the staging app from the image that GitHub CD published to GHCR. Pick the version with IMAGE_TAG (make deploy TAG=v1.1).
 services:
   router:
-    image: ${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME in .env}/shipment-router:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GITHUB_REPOSITORY:?Set GITHUB_REPOSITORY (owner/repo, lowercase) in .env}:${IMAGE_TAG:-latest}
     container_name: shipment-router
     env_file: .env
     ports:
