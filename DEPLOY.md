@@ -3,7 +3,7 @@
 From your laptop to a running staging system:
 **GitHub** (code + CI/CD) → **GitHub Container Registry, GHCR** (images, published by GitHub CD) → **Docker on your machine** (staging) → **LangSmith** (monitoring).
 
-GitHub Actions logs in to GHCR with its built-in token.
+GitHub Actions logs in to GHCR with its built-in token. 
 
 Each `make` command has the plain command next to it, for machines without `make` (Windows).
 
