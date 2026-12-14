@@ -1,7 +1,9 @@
 # Deployment guide
 
 From your laptop to a running staging system:
-**GitHub** (code, CI/CD) → **Docker Hub** (images) → **Docker on your machine** (staging) → **LangSmith** (monitoring).
+**GitHub** (code + CI/CD) → **GitHub Container Registry, GHCR** (images, published by GitHub CD) → **Docker on your machine** (staging) → **LangSmith** (monitoring).
+
+GitHub Actions logs in to GHCR with its built-in token.
 
 Each `make` command has the plain command next to it, for machines without `make` (Windows).
 
@@ -13,7 +15,7 @@ Each `make` command has the plain command next to it, for machines without `make
 |---|---|---|
 | Docker Desktop (or Docker Engine + Compose v2) | Runs staging | `docker compose version` |
 | Git + GitHub account | Code, pull requests, Actions | `git --version` |
-| Docker Hub account + access token | Stores images; the token lets GitHub push | hub.docker.com → Account Settings → Personal access tokens → Read & Write |
+| GitHub personal access token (classic) with `read:packages` | Lets your machine pull the image from GHCR (only needed while the package is private) | GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) |
 | OpenAI API key | The agent's LLM calls | |
 | LangSmith API key | Traces, feedback, datasets, experiments | smith.langchain.com → Settings → API Keys |
 | Python 3.11 (optional) | Tests and evals on your laptop | `python --version` |
@@ -27,9 +29,12 @@ cp .env.example .env
 ```
 Fill the first block (everything else reads it):
 ```ini
-DOCKERHUB_USERNAME=your-dockerhub-name
-GITHUB_REPOSITORY=your-github-name/shipment-router
+GITHUB_REPOSITORY=your-github-name/your-repo-name
 ```
+Rules: `owner/repo` only, **all lowercase**, no `https://`, no `.git`, no quotes. GHCR rejects uppercase, and the
+workflow lowercases the name when it pushes. Example: repo `Shipment_router` of `umangagarwal-1008` becomes
+`umangagarwal-1008/shipment_router`. The image is then `ghcr.io/umangagarwal-1008/shipment_router:<tag>`.
+
 Then `OPENAI_API_KEY` and `LANGSMITH_API_KEY`. `.env` is in `.gitignore` and is never committed.
 
 ---
@@ -50,7 +55,7 @@ make run            # streamlit run app.py
 ```bash
 git init && git add . && git commit -m "Shipment router v1.0"
 git branch -M main
-git remote add origin https://github.com/<GITHUB_REPOSITORY>.git
+git remote add origin https://github.com/<owner>/<repo>.git
 git push -u origin main
 ```
 
@@ -58,11 +63,12 @@ git push -u origin main
 
 | Secret | Value |
 |---|---|
-| `DOCKERHUB_USERNAME` | Docker Hub username |
-| `DOCKERHUB_TOKEN` | Docker Hub access token (not the password) |
 | `OPENAI_API_KEY` | Used by the eval gate |
 | `LANGSMITH_API_KEY` | Used by the eval gate |
 | `OPENAI_BASE_URL` | Only for an OpenAI compatible gateway |
+
+No registry secret is needed: `cd.yml` logs in to GHCR with the automatic `GITHUB_TOKEN` and has `packages: write`.
+Also check **Settings → Actions → General → Workflow permissions** is not blocking it (Read and write is simplest).
 
 **Branch protection:** Settings → Branches → rule for `main`: require a pull request, and require the checks
 `Lint and unit tests`, `Docker build check`, `Agent eval gate`.
@@ -70,7 +76,7 @@ git push -u origin main
 | Workflow | Trigger | Does |
 |---|---|---|
 | `ci.yml` | Pull request or push to `main` | lint → unit tests → Docker build → sync golden set → eval this branch's prompt version vs `main`'s → fail on a gate → comment on PR |
-| `cd.yml` | Tag `v*` | download the commit's eval results → build → push `:<tag>`, `:sha-<commit>`, `:latest` → GitHub release with eval table |
+| `cd.yml` | Tag `v*` (or run manually with a tag) | download the commit's eval results → build → push to GHCR as `:<tag>`, `:sha-<commit>`, `:latest` → GitHub release with eval table |
 
 ---
 
@@ -97,18 +103,26 @@ Every trace has tags `app:`, `prompt:`, `arm:`, `source:` and metadata `user`, `
 make eval                 # optional local baseline: python scripts/eval.py
 make release TAG=v1.0     # git tag v1.0 && git push origin v1.0
 ```
-Wait for **Actions → CD** to go green. The image is now `<DOCKERHUB_USERNAME>/shipment-router:v1.0`.
+Wait for **Actions → CD** to go green. The image is now `ghcr.io/<GITHUB_REPOSITORY>:v1.0`
+(repo page → **Packages** on the right).
 v1.0 is expected to miss TC004; that is the starting point of the feedback iteration.
 
-Without GitHub Actions:
+Without GitHub Actions (manual fallback; the token needs `write:packages`):
 ```bash
-docker login
+make login
 make build TAG=v1.0 && make push TAG=v1.0
 ```
 
 ---
 
 ## 6. Deploy to local staging
+
+The first push creates the GHCR package. It may be private, so log in once on your machine
+(username = your GitHub name, password = the `read:packages` token):
+```bash
+make login          # docker login ghcr.io
+```
+Or make the package public (repo → Packages → the package → Package settings → Change visibility) and skip the login.
 
 ```bash
 make deploy TAG=v1.0
@@ -166,9 +180,10 @@ docker run --rm -v shipment-router_router_state:/s -v "$PWD":/b alpine tar czf /
 
 | Symptom | Fix |
 |---|---|
-| `Set DOCKERHUB_USERNAME in .env` | Fill the first block of `.env` |
-| `pull access denied` | Image not pushed yet or repo private: `docker login`, check the tag on Docker Hub |
-| CD fails at Docker login | `DOCKERHUB_TOKEN` must be an access token with Read & Write |
+| `Set GITHUB_REPOSITORY (owner/repo, lowercase) in .env` | Fill the first line of `.env`, lowercase, no URL |
+| `pull access denied` / `unauthorized` | Package is private: `make login` with a `read:packages` token. Or the image is not pushed yet: check **Actions → CD** and the tag under Packages |
+| `invalid reference format` | `GITHUB_REPOSITORY` has uppercase letters, `https://`, `.git` or quotes. Use `owner/repo` in lowercase |
+| CD fails with `denied` when pushing to GHCR | Settings → Actions → General → Workflow permissions → Read and write (the workflow already asks for `packages: write`). If the package was first pushed by hand, open Package settings → Manage Actions access and add the repo |
 | `dataset is empty or missing` | `make sync` |
 | Eval gate fails | Read the PR comment (failed cases, failed gate); open traces in project `shipment-router-ci` |
 | `Read-only file system` in logs | A library wrote outside `/app/state` or `/tmp`: add the path under `tmpfs` in `docker-compose.yml`, or remove `read_only: true` |
@@ -186,8 +201,10 @@ docker run --rm -v shipment-router_router_state:/s -v "$PWD":/b alpine tar czf /
 | `make sync` | `python scripts/eval.py --sync-only` |
 | `make eval` | `python scripts/eval.py` |
 | `make compare BASE=v1.0 CAND=v1.1` | `python scripts/eval.py --prompt-version v1.1 --baseline-version v1.0` |
-| `make build TAG=v1.1` | `docker build --build-arg APP_VERSION=v1.1 -t <user>/shipment-router:v1.1 .` |
-| `make release TAG=v1.1` | `git tag v1.1 && git push origin v1.1` |
+| `make login` | `docker login ghcr.io` |
+| `make build TAG=v1.1` | `docker build --build-arg APP_VERSION=v1.1 -t ghcr.io/<owner>/<repo>:v1.1 .` |
+| `make push TAG=v1.1` | `docker push ghcr.io/<owner>/<repo>:v1.1` (manual fallback) |
+| `make release TAG=v1.1` | `git tag v1.1 && git push origin v1.1` (triggers `cd.yml`) |
 | `make deploy TAG=v1.1` | `IMAGE_TAG=v1.1 docker compose pull && IMAGE_TAG=v1.1 docker compose up -d` |
 | `make rollback TAG=v1.0` | `IMAGE_TAG=v1.0 docker compose up -d` |
 | `make status` / `make logs` | `docker compose ps` / `docker compose logs -f` |
