@@ -1,5 +1,5 @@
 # CD: runs when a version tag is pushed (make release TAG=v1.1).
-# Builds the image, pushes it to Docker Hub and creates a GitHub release.
+# Builds the image, pushes it to GitHub Container Registry (ghcr.io) and creates a GitHub release.
 name: CD
 
 on:
@@ -10,18 +10,21 @@ on:
       tag: {description: "Image tag to build, for example v1.1", required: true}
 
 permissions:
-  contents: write
-  actions: read
+  contents: write     # create the GitHub release
+  actions: read       # download this commit's CI eval results
+  packages: write     # push the image to ghcr.io
 
 jobs:
   release:
-    name: Build and push to Docker Hub
+    name: Build and push to GitHub Container Registry
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
-      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/shipment-router
     steps:
       - uses: actions/checkout@v4
+
+      - name: Image name (ghcr.io needs lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
 
       - name: Bake this commit's CI eval results into the image
         continue-on-error: true
@@ -31,10 +34,13 @@ jobs:
           if [ -n "$RUN_ID" ]; then gh run download "$RUN_ID" -n eval-results -D eval_results; fi
 
       - uses: docker/setup-buildx-action@v3
+
       - uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -44,6 +50,9 @@ jobs:
             ${{ env.IMAGE }}:${{ env.TAG }}
             ${{ env.IMAGE }}:sha-${{ github.sha }}
             ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ env.TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
