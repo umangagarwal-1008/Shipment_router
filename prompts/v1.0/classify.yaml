@@ -12,6 +12,7 @@ system: |
   - MEDIUM: 2-4 days delay, some SLA pressure
   - HIGH: 4-6 days, premium mode, corporate customer
   - CRITICAL: > 6 days, canceled, high value + corporate
+  - On time or shipped early (delay <= 0): primary_disruption_type standard_delay, severity low, confidence 0.9 or higher
 human: |
   Order {order_id} | {delivery_status} | {shipping_mode}
   Scheduled {days_scheduled}d, actual {days_real}d, delay {delay_gap}d
