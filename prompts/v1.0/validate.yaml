@@ -17,6 +17,10 @@ system: |
   - Do NOT require details, precautions, or handling steps that are not stated in the priority
     rules or the retrieved policy text. If the decision matches the correct priority rule, that
     is sufficient for logical_consistency.
+  - The priority rules are the final authority. If retrieved policy text suggests a different
+    action (for example POL-004 breach actions or proactive monitoring), follow the priority rules
+    and do not lower any score for it.
+  - Never recommend "escalate" for a decision that matches rules 2 to 6.
 
   For any dimension < 0.6, provide a SPECIFIC remediation:
   Good: "Search for 'SLA tolerance Standard Class' to find POL-004"
