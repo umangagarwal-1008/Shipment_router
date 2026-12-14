@@ -1,0 +1,91 @@
+# CI: runs on every pull request. A pull request can only merge if all jobs pass.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - run: ruff check --isolated --select E7,E9,F,I,B --line-length 120 .
+      - run: python -m pytest tests -q
+
+  docker-build:
+    name: Docker build check
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          build-args: APP_VERSION=ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  eval:
+    name: Agent eval gate
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+      LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+      LANGSMITH_TRACING: "true"
+      LANGSMITH_PROJECT: shipment-router-ci
+      APP_VERSION: ci-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/huggingface, key: hf-all-MiniLM-L6-v2}
+
+      - name: Candidate (this branch) and baseline (main) prompt versions
+        id: v
+        run: |
+          read_version() { python -c "import sys, yaml; print(yaml.safe_load(sys.stdin)['prompt_version'])"; }
+          CAND=$(read_version < release.yaml)
+          BASE=$(git show origin/main:release.yaml 2>/dev/null | read_version || echo "$CAND")
+          echo "cand=$CAND" >> "$GITHUB_OUTPUT"; echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "Candidate $CAND, baseline $BASE"
+
+      - name: Sync golden set to LangSmith, run eval, check gates
+        run: python scripts/eval.py --sync --prompt-version ${{ steps.v.outputs.cand }} --baseline-version ${{ steps.v.outputs.base }}
+
+      - name: Comment results on the pull request
+        if: always() && github.event_name == 'pull_request' && hashFiles('eval_results/summary.md') != ''
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file eval_results/summary.md
+
+      - name: Job summary
+        if: always() && hashFiles('eval_results/summary.md') != ''
+        run: cat eval_results/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: eval-results, path: eval_results/}

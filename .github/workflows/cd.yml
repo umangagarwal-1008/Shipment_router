@@ -1,0 +1,58 @@
+# CD: runs when a version tag is pushed (make release TAG=v1.1).
+# Builds the image, pushes it to Docker Hub and creates a GitHub release.
+name: CD
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag: {description: "Image tag to build, for example v1.1", required: true}
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    name: Build and push to Docker Hub
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/shipment-router
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Bake this commit's CI eval results into the image
+        continue-on-error: true
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          RUN_ID=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --json databaseId -q '.[0].databaseId')
+          if [ -n "$RUN_ID" ]; then gh run download "$RUN_ID" -n eval-results -D eval_results; fi
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: APP_VERSION=${{ env.TAG }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.TAG }}
+            ${{ env.IMAGE }}:sha-${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: GitHub release with the eval table
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          {
+            echo "Image: \`${IMAGE}:${TAG}\`"; echo
+            echo "Deploy: \`make deploy TAG=${TAG}\`  |  Rollback: \`make rollback TAG=<previous tag>\`"; echo
+            if [ -f eval_results/summary.md ]; then cat eval_results/summary.md; fi
+          } > notes.md
+          gh release create "$TAG" --title "$TAG" --notes-file notes.md || echo "Release already exists"

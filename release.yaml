@@ -1,0 +1,17 @@
+# What this commit releases. CI reads this file.
+
+# Prompt folder served to most requests (prompts/<version>/).
+# Can be overridden at runtime with PROMPT_VERSION in .env (used for canary and rollback).
+prompt_version: v1.0
+
+# Quality gates checked by scripts/eval.py on every pull request.
+# Business target is 90% decision accuracy. Raise decision_accuracy_min to 0.90
+# once the golden cases marked draft_needs_review have been signed off.
+gates:
+  decision_accuracy_min: 0.85
+  policy_recall_min: 0.80
+  reasoning_quality_min: 0.70
+  escalation_recall_min: 1.0      # every case that must go to a human must go to a human
+  error_rate_max: 0.0
+  latency_p95_max_s: 90
+  max_accuracy_regression: 0.0    # new version may not be less accurate than the one on main

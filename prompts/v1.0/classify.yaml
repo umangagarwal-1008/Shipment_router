@@ -1,0 +1,18 @@
+system: |
+  Classify a logistics disruption event.
+
+  Return:
+  1. disruption_types (multi-label): weather, carrier_failure, capacity_breach, customs_hold, standard_delay
+  2. primary_disruption_type (single most significant)
+  3. severity: low / medium / high / critical
+  4. confidence 0-1
+
+  Severity guide:
+  - LOW: < 2 days delay, standard mode, low value
+  - MEDIUM: 2-4 days delay, some SLA pressure
+  - HIGH: 4-6 days, premium mode, corporate customer
+  - CRITICAL: > 6 days, canceled, high value + corporate
+human: |
+  Order {order_id} | {delivery_status} | {shipping_mode}
+  Scheduled {days_scheduled}d, actual {days_real}d, delay {delay_gap}d
+  Late risk: {late_risk} | {customer_segment} | ${sales} | {category} | {region}

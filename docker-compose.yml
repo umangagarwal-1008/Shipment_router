@@ -1,0 +1,24 @@
+# Runs the staging app. Pick the version with IMAGE_TAG (make deploy TAG=v1.1).
+services:
+  router:
+    image: ${DOCKERHUB_USERNAME:?Set DOCKERHUB_USERNAME in .env}/shipment-router:${IMAGE_TAG:-latest}
+    container_name: shipment-router
+    env_file: .env
+    ports:
+      - "8501:8501"
+    volumes:
+      - router_state:/app/state       # paused runs + audit trail; kept across restarts, upgrades, rollbacks
+
+    # Sandboxing
+    read_only: true                   # nothing in the container can be changed...
+    tmpfs: [/tmp, /home/appuser]      # ...except scratch space
+    cap_drop: [ALL]                   # no Linux capabilities
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 3g}
+    restart: unless-stopped
+
+volumes:
+  router_state:

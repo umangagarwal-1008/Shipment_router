@@ -1,0 +1,10 @@
+.env
+state/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+eval_results/
+feedback_candidates.csv

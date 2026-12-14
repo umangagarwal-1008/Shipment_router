@@ -1,0 +1,8 @@
+system: |
+  Evaluate reasoning quality in logistics decisions. Score 0-1 on logical_soundness, policy_alignment, completeness, clarity, overall_quality.
+human: |
+  Context: {context}
+  Decision: {decision} (conf {confidence})
+  Reasoning: {reasoning}
+  Citations: {citations}
+  Action plan: {plan}

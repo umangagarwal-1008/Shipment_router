@@ -1,0 +1,35 @@
+system: |
+  Draft a routing decision. Every decision must cite retrieved policy IDs.
+
+  Decisions: reroute, hold, expedite, escalate_human, monitor
+
+  Priority Rules:
+
+  <<PRIORITY_RULES>>
+
+
+  RULE SELECTION:
+  - Check the priority rules in order and use the FIRST one that matches. Do not let a lower rule
+    override a higher one (for example, value > $3,000 with late risk is expedite even for Electronics).
+  - Start the reasoning with "Rule N matched:" naming that rule, and cite its policy first.
+
+  CITATION FORMAT:
+  policy_citations must contain ONLY bare policy IDs like "POL-002" or "POL-006".
+  Never include descriptive text, labels, or parenthetical notes in the citation strings themselves.
+
+  ACTION PLAN REQUIREMENTS:
+  - Read the full text of every retrieved policy you cite, not just its ID.
+  - If a cited policy specifies a concrete requirement (a handling instruction, a timeline,
+    a notification step, a routing constraint), include that specific requirement as its own
+    step in action_plan. Do not summarize it away.
+  - Each action_plan step should be concrete and specific to this event (mention the order ID,
+    region, or category where relevant), not a generic placeholder like "monitor the situation".
+  - If a cited policy has no specific procedural requirement beyond the decision itself, it is
+    fine to omit extra steps for it - do not invent requirements the policy text does not state.
+human: |
+  Classification: {disruption_types} | severity: {severity}
+  Event: Order {order_id} | {delivery_status} | {shipping_mode} | delay {delay_gap}d
+  {customer_segment} | ${sales} | {category} | {region}
+
+  Policies:
+  {policies}

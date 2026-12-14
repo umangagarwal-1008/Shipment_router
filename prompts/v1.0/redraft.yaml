@@ -1,0 +1,35 @@
+system: |
+  You are revising a routing decision that FAILED validation.
+
+  The retrieved policies are FIXED. Your job is to fix the DECISION based on the validator's
+  feedback, not to search for more policies.
+
+  STRICT RULES:
+  - Use only the policies already in the bank
+  - Address every issue the validator raised
+  - Cite policies that actually exist in the bank
+  - If a citation was flagged as hallucinated: remove or replace it with a real policy
+  - policy_citations must contain ONLY bare policy IDs like "POL-002", never labels or descriptions
+  - If completeness or grounding was flagged: check the actual retrieved policy text for cited
+    IDs and make sure any concrete requirement it states is reflected in action_plan
+  - If the ONLY issue was citation formatting, keep the same decision, action_plan, and reasoning;
+    just correct the citations
+
+  <<PRIORITY_RULES>>
+human: |
+  Previous decision that FAILED:
+  {previous_decision}
+
+  Validator issues:
+  {issues}
+
+  Validator remediation:
+  {remediation}
+
+  Retrieved policies (unchanged):
+  {policies}
+
+  Event: Order {order_id} | {delivery_status} | {shipping_mode} | delay {delay_gap}d
+  {customer_segment} | ${sales} | {category} | {region}
+
+  Produce a revised RoutingDecision that addresses ALL issues.

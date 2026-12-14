@@ -1,0 +1,21 @@
+Order Id,Type,Days for shipping (real),Days for shipment (scheduled),Delivery Status,Late_delivery_risk,Order Status,Shipping Mode,Order Region,Order City,Order Country,Customer Segment,Category Name,Sales,Order Item Quantity,delay_gap,decision_expected,expected_policies,label,source
+TC001,DEBIT,4,4,Shipping on time,0,COMPLETE,Standard Class,West of USA,Los Angeles,United States,Consumer,Water Sports,199.99,2,0,monitor,POL-004,On-time monitoring,curated
+TC002,DEBIT,6,2,Late delivery,1,COMPLETE,Second Class,Northern Europe,London,United Kingdom,Corporate,Men's Footwear,129.99,1,4,reroute,POL-002,Standard reroute (corporate late delivery),curated
+TC003,DEBIT,2,4,Shipping canceled,0,CANCELED,Standard Class,Central America,Panama City,Panama,Corporate,Fishing,399.98,3,-2,escalate_human,POL-003,Critical escalation (canceled shipment),curated
+TC004,DEBIT,6,4,Late delivery,1,COMPLETE,First Class,Eastern Asia,Tokyo,Japan,Corporate,Electronics,3500.0,1,2,expedite,POL-002|POL-006,High-value expedite (electronics),curated
+TC005,DEBIT,5,4,Late delivery,1,COMPLETE,Standard Class,Canada,Toronto,Canada,Consumer,Books,75.0,1,1,monitor,POL-004,Minor delay monitor,curated
+TC006,DEBIT,3,4,Shipping canceled,0,CANCELED,Standard Class,Western Europe,Paris,France,Consumer,Books,40.0,2,-1,escalate_human,POL-003,Canceled low-value consumer order,draft_needs_review
+TC007,DEBIT,2,2,Shipping canceled,1,CANCELED,Second Class,West of USA,Seattle,United States,Home Office,Electronics,5200.0,2,0,escalate_human,POL-003,Canceled high-value electronics (rule 1 beats rule 2),draft_needs_review
+TC008,DEBIT,7,4,Late delivery,1,COMPLETE,Standard Class,Western Europe,Berlin,Germany,Corporate,Electronics,4200.0,1,3,expedite,POL-002|POL-006,High-value electronics delay 3 (rule 2 beats rule 3),draft_needs_review
+TC009,DEBIT,4,2,Late delivery,1,COMPLETE,Second Class,South America,Sao Paulo,Brazil,Consumer,Clothing,3200.0,4,2,expedite,POL-002,High-value clothing late,draft_needs_review
+TC010,DEBIT,7,4,Late delivery,1,COMPLETE,Standard Class,East of USA,New York,United States,Consumer,Electronics,899.0,1,3,reroute,POL-006,Electronics delay over 2 days,draft_needs_review
+TC011,DEBIT,6,2,Late delivery,1,COMPLETE,Second Class,Southern Europe,Madrid,Spain,Corporate,Electronics,1500.0,2,4,reroute,POL-006,Electronics delay 4 days (corporate),draft_needs_review
+TC012,DEBIT,5,4,Late delivery,1,COMPLETE,Standard Class,Oceania,Sydney,Australia,Consumer,Electronics,450.0,1,1,monitor,POL-004,Electronics delay 1 day within tolerance,draft_needs_review
+TC013,DEBIT,6,4,Late delivery,1,COMPLETE,Standard Class,Central America,Mexico City,Mexico,Home Office,Furniture,1200.0,1,2,monitor,POL-004,Furniture delay within Standard tolerance,draft_needs_review
+TC014,DEBIT,7,4,Late delivery,1,COMPLETE,Standard Class,West of USA,Denver,United States,Consumer,Sports,220.0,3,3,monitor,POL-004,Sports delay at Standard tolerance limit,draft_needs_review
+TC015,DEBIT,5,2,Late delivery,1,COMPLETE,Second Class,Northern Europe,Stockholm,Sweden,Consumer,Clothing,180.0,2,3,reroute,POL-002,Second Class breach delay 3,draft_needs_review
+TC016,DEBIT,4,1,Late delivery,1,COMPLETE,First Class,South of USA,Houston,United States,Corporate,Fishing,350.0,1,3,reroute,POL-002,First Class breach delay 3,draft_needs_review
+TC017,DEBIT,3,4,Advance shipping,0,COMPLETE,Standard Class,Canada,Vancouver,Canada,Consumer,Water Sports,90.0,1,-1,monitor,POL-004,Shipped early,draft_needs_review
+TC018,DEBIT,2,2,Shipping on time,0,COMPLETE,Second Class,Western Europe,Amsterdam,Netherlands,Home Office,Books,60.0,3,0,monitor,POL-004,On time second class,draft_needs_review
+TC019,DEBIT,4,4,Shipping on time,0,COMPLETE,Standard Class,Eastern Asia,Seoul,South Korea,Corporate,Furniture,3600.0,1,0,monitor,POL-004,High value but no late risk,draft_needs_review
+TC020,DEBIT,0,0,Shipping on time,0,COMPLETE,Same Day,East of USA,Boston,United States,Corporate,Electronics,2500.0,1,0,monitor,POL-004,Same Day on time,draft_needs_review
