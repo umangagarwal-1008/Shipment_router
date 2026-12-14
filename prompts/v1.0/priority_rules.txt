@@ -2,7 +2,14 @@ PRIORITY RULES (apply in order, first match wins):
 1. Shipping canceled -> escalate_human (policy POL-003)
 2. Value > $3,000 AND late risk -> expedite (policy POL-002)
 3. Electronics AND delay > 2 days -> reroute (policy POL-006)
-4. Delay within SLA tolerance -> monitor (policy POL-004)
+4. Delay <= 0 (on time or shipped early) -> monitor (policy POL-004)
+5. Delay within SLA tolerance -> monitor (policy POL-004)
    Standard: 3d | Second: 2d | First: 1d | Same Day: 0d
-5. Delay 2-5 days, reroute available -> reroute (policy POL-002)
-6. Delay < 2 days, within tolerance -> monitor (policy POL-004)
+   "Within tolerance" includes a delay exactly equal to the tolerance.
+6. Delay above tolerance and 2-5 days -> reroute (policy POL-002), for every shipping mode
+7. Delay > 5 days -> escalate_human (policy POL-003)
+
+These rules override the per-tier "Action on Breach" column and the "Proactive Monitoring"
+note in POL-004. A shipment within 1 day of its tolerance is still monitor; add
+"Flag for dispatch priority review" as an action_plan step instead of escalating.
+Only rules 1 and 7 lead to escalate_human.
