@@ -1,17 +1,18 @@
-# Short names for long commands. Reads DOCKERHUB_USERNAME and keys from .env
+# Short names for long commands. Reads GITHUB_REPOSITORY and keys from .env
 -include .env
 export
 
-IMAGE = $(DOCKERHUB_USERNAME)/shipment-router
+# GHCR image name = ghcr.io/<owner>/<repo>, lowercase (same as cd.yml)
+IMAGE = ghcr.io/$(shell echo "$(GITHUB_REPOSITORY)" | tr A-Z a-z)
 TAG ?= dev
 LINT = ruff check --isolated --select E7,E9,F,I,B --line-length 120 .
 
-.PHONY: help install test lint run sync eval compare build push release deploy rollback status logs export-feedback
+.PHONY: help install test lint run sync eval compare login build push release deploy rollback status logs export-feedback
 
 help:
 	@echo "make install | test | lint | run"
 	@echo "make sync | eval | compare BASE=v1.0 CAND=v1.1"
-	@echo "make build TAG=v1.0 | push TAG=v1.0 | release TAG=v1.1"
+	@echo "make login | build TAG=v1.0 | push TAG=v1.0 | release TAG=v1.1"
 	@echo "make deploy TAG=v1.1 | rollback TAG=v1.0 | status | logs | export-feedback"
 
 install:                ## libraries for local development
@@ -36,17 +37,20 @@ eval:                   ## evaluate the prompt version in release.yaml
 compare:                ## evaluate CAND against BASE, as CI does
 	python scripts/eval.py --prompt-version $(CAND) --baseline-version $(BASE)
 
-build:
+login:                  ## one time: log in to GHCR (user = GitHub name, password = a token, see DEPLOY.md)
+	docker login ghcr.io
+
+build:                  ## local build only; normal builds are done by GitHub CD
 	docker build --build-arg APP_VERSION=$(TAG) -t $(IMAGE):$(TAG) .
 
-push:
+push:                   ## manual fallback (needs make login with a write:packages token)
 	docker push $(IMAGE):$(TAG)
 
 release:                ## git tag; GitHub Actions builds and pushes the image
 	git tag $(TAG)
 	git push origin $(TAG)
 
-deploy:                 ## pull and run a version
+deploy:                 ## pull from GHCR and run a version (needs make login if the package is private)
 	IMAGE_TAG=$(TAG) docker compose pull
 	IMAGE_TAG=$(TAG) docker compose up -d
 	@echo "Running $(IMAGE):$(TAG) at http://localhost:8501"
