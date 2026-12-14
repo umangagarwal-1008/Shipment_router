@@ -75,8 +75,8 @@ jobs:
           echo "Candidate $CAND, baseline $BASE"
 
       - name: Sync golden set to LangSmith, run eval, check gates
-        run: python scripts/eval.py --sync --prompt-version ${{ steps.v.outputs.cand }} --baseline-version ${{ steps.v.outputs.base }}
-
+        run: python scripts/eval.py --sync --concurrency 1 --prompt-version ${{ steps.v.outputs.cand }} --baseline-version ${{ steps.v.outputs.base }}
+        
       - name: Comment results on the pull request
         if: always() && github.event_name == 'pull_request' && hashFiles('eval_results/summary.md') != ''
         env: {GH_TOKEN: "${{ github.token }}"}
