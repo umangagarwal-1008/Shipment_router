@@ -4,23 +4,23 @@ A single LangGraph agent that recommends how to handle a disrupted shipment (**m
 expedite** or **escalate to a dispatcher**), grounded in a logistics policy rulebook. Taken from a prototype
 notebook to a staging setup with tests, monitoring, a feedback loop, canary rollouts and CI/CD.
 
-**Stack:** LangGraph + OpenAI, Chroma + MiniLM embeddings, Streamlit, SQLite, LangSmith, Docker, Docker Hub, GitHub Actions.
+**Stack:** LangGraph + OpenAI, Chroma + MiniLM embeddings, Streamlit, SQLite, LangSmith, Docker, GitHub Actions, GitHub Container Registry (GHCR).
 
 | Read | For |
 |---|---|
-| [DEMO.md](DEMO.md) | Walkthrough script: notebook-to-repo map, capability map, demo steps |
-| [DEPLOY.md](DEPLOY.md) | Setting up GitHub, Docker Hub, LangSmith and local staging |
+| [DEMO.md](DEMO.md) | Walkthrough script: notebook-to-repo map, file-by-file guide, capability map, demo steps |
+| [DEPLOY.md](DEPLOY.md) | Setting up GitHub (Actions + GHCR), LangSmith and local staging |
 
 ## Repository
 
 ```
 shipment-router/
 ├── README.md, DEMO.md, DEPLOY.md
-├── .env.example            settings: Docker Hub name, keys, canary and rollback switches
+├── .env.example            settings: GitHub repo (image name), keys, canary and rollback switches
 ├── requirements.txt        libraries (fixed versions)
-├── Dockerfile              build the image
+├── Dockerfile              build the image (built and pushed to GHCR by cd.yml)
 ├── docker-compose.yml      run it (sandboxed, with a state volume)
-├── Makefile                test / eval / build / release / deploy / rollback
+├── Makefile                test / eval / login / release / deploy / rollback
 ├── release.yaml            active prompt version + CI quality gates
 │
 ├── prompts/v1.0/           classify, draft, validate, redraft, router, judge, priority rules
@@ -46,7 +46,7 @@ shipment-router/
 
 ```
  developer ─PR─▶ GitHub CI: lint → unit tests → docker build → eval v-new vs v-main → PR comment
-                 tag v*  ─▶ GitHub CD: build image → Docker Hub → GitHub release
+                 tag v*  ─▶ GitHub CD: build image → GHCR → GitHub release
                                               │
                                  make deploy TAG=v1.1 (docker compose)
                                               ▼
@@ -63,10 +63,11 @@ shipment-router/
 ## Quick start
 
 ```bash
-cp .env.example .env              # fill DOCKERHUB_USERNAME, GITHUB_REPOSITORY, OPENAI_API_KEY, LANGSMITH_API_KEY
+cp .env.example .env              # fill GITHUB_REPOSITORY (owner/repo, lowercase), OPENAI_API_KEY, LANGSMITH_API_KEY
 make install && make test         # 16 tests, no key needed
 make run                          # app without Docker, http://localhost:8501
-make deploy TAG=v1.0              # after the first release is on Docker Hub (DEPLOY.md)
+make login                        # one time: docker login ghcr.io (DEPLOY.md section 6)
+make deploy TAG=v1.0              # after the first release is on GHCR (DEPLOY.md)
 ```
 
 ## Notes
